@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>401(k) Early Withdrawal Calculator</title>
+
+<style>
+:root{
+  --bg:#f3f6fb;
+  --card:#ffffff;
+  --primary:#2563eb;
+  --danger:#dc2626;
+  --success:#16a34a;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#e5e7eb;
+  --radius:18px;
+  --shadow:0 20px 40px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,system-ui,Arial;
+  background:var(--bg);
+  color:var(--text);
+}
+.container{
+  max-width:1000px;
+  margin:auto;
+  padding:18px;
+}
+h1{
+  text-align:center;
+  color:var(--primary);
+  margin-bottom:24px;
+}
+.card{
+  background:var(--card);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:22px;
+}
+label{
+  display:block;
+  margin-top:14px;
+  font-size:14px;
+}
+input,select{
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:15px;
+}
+button{
+  width:100%;
+  margin-top:16px;
+  padding:15px;
+  font-size:16px;
+  border:none;
+  border-radius:14px;
+  cursor:pointer;
+}
+.primary{
+  background:var(--primary);
+  color:#fff;
+}
+.secondary{
+  background:#eef2ff;
+  color:var(--primary);
+  border:1px solid #c7d2fe;
+}
+.summary{
+  margin-top:20px;
+  background:#fef2f2;
+  border-left:6px solid var(--danger);
+  padding:16px;
+  border-radius:14px;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+  margin-top:16px;
+}
+.stat{
+  background:#f8fafc;
+  padding:14px;
+  border-radius:12px;
+  text-align:center;
+}
+.stat .value{
+  font-size:20px;
+  font-weight:700;
+  color:var(--primary);
+}
+.stat .label{
+  font-size:13px;
+  color:var(--muted);
+}
+@media(max-width:700px){
+  .stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>401(k) Early Withdrawal Calculator</h1>
+
+<div class="card">
+
+<label>Your Age</label>
+<input id="age" value="35">
+
+<label>Early Withdrawal Amount ($)</label>
+<input id="amount" value="10000">
+
+<label>Federal Income Tax Rate (%)</label>
+<input id="federal" value="22">
+
+<label>State Income Tax Rate (%)</label>
+<input id="state" value="5">
+
+<label>Local / City Tax Rate (%)</label>
+<input id="local" value="0">
+
+<label>Penalty Exception Applies?</label>
+<select id="exception">
+  <option value="no">No (10% penalty applies)</option>
+  <option value="yes">Yes (penalty waived)</option>
+</select>
+
+<button class="primary" onclick="calculate()">Calculate</button>
+<button class="secondary" onclick="clearForm()">Clear</button>
+<button class="secondary" onclick="downloadCSV()">Download CSV</button>
+
+<div id="result" class="summary" style="display:none;">
+  <strong>Early Withdrawal Result</strong>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="value" id="tax">—</div>
+      <div class="label">Total Taxes</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="penalty">—</div>
+      <div class="label">IRS Penalty</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="net">—</div>
+      <div class="label">Net Amount Received</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="loss">—</div>
+      <div class="label">Total Cost</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+function money(x){
+  return "$"+Number(x).toLocaleString(undefined,{maximumFractionDigits:0});
+}
+
+function calculate(){
+  let a=+age.value;
+  let amt=+amount.value;
+  let fed=+federal.value/100;
+  let st=+state.value/100;
+  let loc=+local.value/100;
+  let exceptionApplies = exception.value === "yes";
+
+  let tax = amt * (fed + st + loc);
+  let penalty = (a < 59.5 && !exceptionApplies) ? amt * 0.10 : 0;
+  let net = amt - tax - penalty;
+
+  taxEl.innerHTML=money(tax);
+  penaltyEl.innerHTML=money(penalty);
+  netEl.innerHTML=money(net);
+  lossEl.innerHTML=money(tax + penalty);
+
+  document.getElementById("result").style.display="block";
+}
+
+function clearForm(){
+  document.querySelectorAll("input").forEach(i=>i.value="");
+  document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
+  document.getElementById("result").style.display="none";
+}
+
+function downloadCSV(){
+  const rows=[
+    ["Field","Value"],
+    ["Age",age.value],
+    ["Withdrawal Amount",amount.value],
+    ["Federal Tax %",federal.value],
+    ["State Tax %",state.value],
+    ["Local Tax %",local.value],
+    ["Penalty Exception",exception.value],
+    ["Total Taxes",taxEl.innerText],
+    ["IRS Penalty",penaltyEl.innerText],
+    ["Net Amount Received",netEl.innerText],
+    ["Total Cost",lossEl.innerText]
+  ];
+  let csv=rows.map(r=>r.join(",")).join("\n");
+  let blob=new Blob([csv],{type:"text/csv"});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement("a");
+  a.href=url;
+  a.download="401k-early-withdrawal.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const taxEl=document.getElementById("tax");
+const penaltyEl=document.getElementById("penalty");
+const netEl=document.getElementById("net");
+const lossEl=document.getElementById("loss");
+</script>
+
+</body>
+</html>
